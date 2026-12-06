@@ -220,7 +220,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
         发邮件给我
       </a>
-      <button class="btn btn-ghost" data-copy="ilshiinamahiru">
+      <button class="btn btn-ghost" data-copy="ilshiinamahiru" data-deeplink="weixin://" data-appname="微信">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>
         复制微信号
       </button>
@@ -242,13 +242,13 @@
         <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
         <span class="txt"><span class="k">邮箱 · 点击写信</span><span class="v">glbyxbslny@gmail.com</span></span>
       </a>
-      <a class="link" href="#" data-copy="ilshiinamahiru">
+      <a class="link" href="#" data-copy="ilshiinamahiru" data-deeplink="weixin://" data-appname="微信">
         <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.3 7.6L3 21l1.9-5.7A8.5 8.5 0 1 1 21 11.5z"/><path d="M9 10.5h.01M14 10.5h.01"/></svg></span>
-        <span class="txt"><span class="k">微信 · 点击复制</span><span class="v">ilshiinamahiru</span></span>
+        <span class="txt"><span class="k">微信 · 点击复制并打开微信</span><span class="v">ilshiinamahiru</span></span>
       </a>
-      <a class="link" href="#" data-copy="410776571">
+      <a class="link" href="#" data-copy="410776571" data-deeplink="mqqapi://card/show_pslcard?card_type=person&amp;uin=410776571&amp;version=1&amp;src_type=intweb&amp;source=qrcode" data-appname="QQ">
         <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5"/><path d="M8 13.5 6.5 21l5.5-3 5.5 3L16 13.5"/></svg></span>
-        <span class="txt"><span class="k">QQ · 点击复制</span><span class="v">410776571</span></span>
+        <span class="txt"><span class="k">QQ · 点击加好友</span><span class="v">410776571</span></span>
       </a>
       <a class="link" href="https://x.com/iilshiinamahiru" target="_blank" rel="noopener">
         <span class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 3h3.2l-7 8 8.2 10h-6.4l-5-6.1L4.7 21H1.5l7.5-8.6L1.1 3h6.6l4.5 5.6L17.5 3zm-1.1 16.1h1.8L7.7 4.8H5.8l10.6 14.3z"/></svg></span>
@@ -287,8 +287,9 @@
     toast.textContent = msg || '已复制';
     toast.classList.add('show');
     clearTimeout(tId);
-    tId = setTimeout(function(){ toast.classList.remove('show'); }, 1800);
+    tId = setTimeout(function(){ toast.classList.remove('show'); }, 2000);
   }
+
   function legacyCopy(text){
     var ta = document.createElement('textarea');
     ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
@@ -304,12 +305,38 @@
     }
     return Promise.resolve(legacyCopy(text));
   }
+
+  // 用 a 标签触发 scheme，没装 App 时系统不跳转，由超时兜底提示
+  function launchApp(link){
+    var a = document.createElement('a');
+    a.href = link;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    try { a.click(); } catch(e){ location.href = link; }
+    setTimeout(function(){ if (a.parentNode) a.parentNode.removeChild(a); }, 1000);
+  }
+
   document.querySelectorAll('[data-copy]').forEach(function(el){
     el.addEventListener('click', function(ev){
       ev.preventDefault();
-      copyText(el.getAttribute('data-copy')).then(function(ok){
-        showToast(ok ? '已复制：' + el.getAttribute('data-copy') : '复制失败，请手动长按选择');
+      var text = el.getAttribute('data-copy');
+      var link = el.getAttribute('data-deeplink');
+      var app = el.getAttribute('data-appname') || '应用';
+
+      copyText(text).then(function(ok){
+        if (!link){
+          showToast(ok ? '已复制：' + text : '复制失败，请手动长按选择');
+        }
       });
+
+      if (!link) return;
+      showToast('已复制，正在打开' + app + '…');
+      setTimeout(function(){ launchApp(link); }, 150);
+      setTimeout(function(){
+        if (!document.hidden){
+          showToast(app + '没打开？号码已复制，在' + app + '里搜索即可添加');
+        }
+      }, 2200);
     });
   });
 </script>
